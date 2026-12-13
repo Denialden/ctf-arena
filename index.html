@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CTF Arena – Events</title>
+<style>
+:root{--bg:#0b0f14;--card:#121923;--line:#223042;--text:#e6edf3;--mute:#8b9bb0;--acc:#2ee59d;--acc2:#4cc9f0}
+@media (prefers-color-scheme:light){:root{--bg:#f4f7fa;--card:#fff;--line:#d5dee8;--text:#14202e;--mute:#5b6b7e;--acc:#0a8f5c;--acc2:#0b6fa8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:20px 16px 48px}
+header{padding:32px 0 20px}
+.logo{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--acc);font-size:14px;letter-spacing:.08em}
+h1{margin:6px 0 8px;font-size:clamp(28px,6vw,44px);line-height:1.1}
+h1 span{color:var(--acc)}
+.sub{color:var(--mute);max-width:560px;margin:0}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:24px 0 16px}
+.tab{background:var(--card);border:1px solid var(--line);color:var(--mute);padding:8px 14px;border-radius:999px;cursor:pointer;font:inherit;font-size:14px}
+.tab[aria-pressed="true"]{color:var(--bg);background:var(--acc);border-color:var(--acc);font-weight:600}
+.grid{display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.card:hover{border-color:var(--acc)}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.card h3{margin:0;font-size:20px}
+.badge{font-family:ui-monospace,Menlo,monospace;font-size:12px;padding:3px 9px;border-radius:6px;border:1px solid var(--acc2);color:var(--acc2);text-transform:uppercase}
+.badge.past{border-color:var(--mute);color:var(--mute)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mute);font-size:14px;margin:8px 0}
+.desc{margin:8px 0 14px;white-space:pre-wrap}
+a.btn{display:inline-block;background:var(--acc);color:var(--bg);text-decoration:none;padding:9px 16px;border-radius:8px;font-weight:600}
+.empty{color:var(--mute);text-align:center;padding:32px 12px;border:1px dashed var(--line);border-radius:12px}
+footer{margin-top:40px;color:var(--mute);font-size:13px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo">&gt;_ ctf_arena</div>
+  <h1>Capture the flag. <span>Hack the clock.</span></h1>
+  <p class="sub">Upcoming CTFs, hackathons and security workshops. Register, compete, learn.</p>
+</header>
+<div class="bar">
+  <button class="tab" data-f="all" aria-pressed="true">All</button>
+  <button class="tab" data-f="upcoming" aria-pressed="false">Upcoming</button>
+  <button class="tab" data-f="past" aria-pressed="false">Past</button>
+</div>
+<div id="list" class="grid"></div>
+<footer>CTF Arena</footer>
+</div>
+
+<!-- Events live in events.js. Edit that file to add or remove events. -->
+<script src="events.js"></script>
+<script>
+(function(){
+  var filter="all", listEl=document.getElementById("list");
+  var events=(window.EVENTS||[]);
+  function fmt(s){var d=new Date(s);return isNaN(d)?"":d.toLocaleString(undefined,{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})}
+  function isPast(e){return new Date(e.end||e.start).getTime()<Date.now()}
+  function el(t,c,x){var n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n}
+  function render(){
+    listEl.textContent="";
+    var items=events.filter(function(e){return filter==="all"||(filter==="past")===isPast(e)})
+      .sort(function(a,b){return filter==="past"?new Date(b.start)-new Date(a.start):new Date(a.start)-new Date(b.start)});
+    if(!items.length){listEl.appendChild(el("div","empty","No events here yet."));return}
+    items.forEach(function(e){
+      var c=el("article","card"),top=el("div","top"),past=isPast(e);
+      top.appendChild(el("h3",null,e.title));
+      top.appendChild(el("span","badge"+(past?" past":""),(e.type||"Event")+(past?" · ended":"")));
+      c.appendChild(top);
+      var m=el("div","meta");
+      m.appendChild(el("span",null,"📅 "+fmt(e.start)+(e.end?" → "+fmt(e.end):"")));
+      if(e.where)m.appendChild(el("span",null,"📍 "+e.where));
+      if(e.prize)m.appendChild(el("span",null,"🏆 "+e.prize));
+      c.appendChild(m);
+      if(e.desc)c.appendChild(el("p","desc",e.desc));
+      if(e.url&&/^https:\/\//i.test(e.url)){
+        var a=el("a","btn",past?"View event":"Register");
+        a.href=e.url;a.target="_blank";a.rel="noopener noreferrer";c.appendChild(a);
+      }
+      listEl.appendChild(c);
+    });
+  }
+  document.querySelectorAll(".tab").forEach(function(b){
+    b.onclick=function(){
+      filter=b.dataset.f;
+      document.querySelectorAll(".tab").forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});
+      render();
+    };
+  });
+  render();
+})();
+</script>
+</body>
+</html>
