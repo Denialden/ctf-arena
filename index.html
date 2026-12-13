@@ -65,7 +65,7 @@ footer{margin-top:40px;color:var(--mute);font-size:13px;text-align:center}
     items.forEach(function(e){
       var c=el("article","card"),top=el("div","top"),past=isPast(e);
       top.appendChild(el("h3",null,e.title));
-      top.appendChild(el("span","badge"+(past?" past":""),(e.type||"Event")+(past?" · ended":"")));
+      top.appendChild(el("span","badge"+(past?" past":""),(e.type||"Event")+(past?" · ended":(new Date(e.start).getTime()<=Date.now()?" · 🔴 LIVE":""))));
       c.appendChild(top);
       var m=el("div","meta");
       m.appendChild(el("span",null,"📅 "+fmt(e.start)+(e.end?" → "+fmt(e.end):"")));
@@ -74,7 +74,7 @@ footer{margin-top:40px;color:var(--mute);font-size:13px;text-align:center}
       c.appendChild(m);
       if(e.desc)c.appendChild(el("p","desc",e.desc));
       if(e.url&&/^https:\/\//i.test(e.url)){
-        var a=el("a","btn",past?"View event":"Register");
+       var a=el("a","btn",past?"View event":(new Date(e.start).getTime()<=Date.now()?"Join now":"Register"));
         a.href=e.url;a.target="_blank";a.rel="noopener noreferrer";c.appendChild(a);
       }
       listEl.appendChild(c);
