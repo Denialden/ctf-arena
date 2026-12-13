@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CTF Arena – Challenges</title>
+<style>
+:root{--bg:#0b0f14;--card:#121923;--line:#223042;--text:#e6edf3;--mute:#8b9bb0;--acc:#2ee59d;--acc2:#4cc9f0;--bad:#ff6b6b}
+@media (prefers-color-scheme:light){:root{--bg:#f4f7fa;--card:#fff;--line:#d5dee8;--text:#14202e;--mute:#5b6b7e;--acc:#0a8f5c;--acc2:#0b6fa8;--bad:#c62828}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:20px 16px 48px}
+a{color:var(--acc2)}
+.logo{font-family:ui-monospace,Menlo,monospace;color:var(--acc);font-size:14px;margin-top:20px}
+h1{margin:6px 0 8px;font-size:clamp(26px,5vw,38px)}
+.sub{color:var(--mute);margin:0 0 20px}
+.score{font-family:ui-monospace,Menlo,monospace;color:var(--acc);margin-bottom:16px}
+.grid{display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.card.solved{border-color:var(--acc)}
+.top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start}
+.card h3{margin:0;font-size:19px}
+.badge{font-family:ui-monospace,Menlo,monospace;font-size:12px;padding:3px 9px;border-radius:6px;border:1px solid var(--acc2);color:var(--acc2)}
+.desc{white-space:pre-wrap;margin:10px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+input{flex:1;min-width:200px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:inherit}
+button{background:var(--acc);color:var(--bg);border:0;padding:9px 16px;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
+.res{margin-top:8px;font-size:14px;min-height:20px}
+.ok{color:var(--acc)}.no{color:var(--bad)}
+.file{display:inline-block;margin-top:6px}
+.empty{color:var(--mute);text-align:center;padding:32px;border:1px dashed var(--line);border-radius:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">&gt;_ ctf_arena</div>
+  <h1>Challenges</h1>
+  <p class="sub">Solve a challenge, find the flag, and submit it. Flags look like <code>flag{...}</code>. &nbsp;<a href="index.html">← Back to events</a></p>
+  <div class="score" id="score"></div>
+  <div id="list" class="grid"></div>
+</div>
+
+<!-- Challenges live in challenges.js. Edit that file to add or remove challenges. -->
+<script src="challenges.js"></script>
+<script>
+(function(){
+  var list=document.getElementById("list"), scoreEl=document.getElementById("score");
+  var items=window.CHALLENGES||[], solved={};
+  try{solved=JSON.parse(localStorage.getItem("ctf_solved")||"{}")}catch(e){}
+
+  function el(t,c,x){var n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n}
+  function sha256(s){
+    return crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)).then(function(b){
+      return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("");
+    });
+  }
+  function updateScore(){
+    var p=0,n=0,total=0;
+    items.forEach(function(c){total+=c.points||0;if(solved[c.id]){p+=c.points||0;n++}});
+    scoreEl.textContent="Your score: "+p+" / "+total+"  ("+n+" of "+items.length+" solved)";
+  }
+  function save(){try{localStorage.setItem("ctf_solved",JSON.stringify(solved))}catch(e){}}
+
+  function render(){
+    list.textContent="";
+    if(!items.length){list.appendChild(el("div","empty","No challenges yet."));return}
+    items.forEach(function(c){
+      var card=el("article","card"+(solved[c.id]?" solved":""));
+      var top=el("div","top");
+      top.appendChild(el("h3",null,(solved[c.id]?"✅ ":"")+c.title));
+      top.appendChild(el("span","badge",(c.category||"Misc")+" · "+(c.points||0)+" pts"));
+      card.appendChild(top);
+      if(c.desc)card.appendChild(el("p","desc",c.desc));
+      if(c.file){
+        var a=el("a","file","📎 Download: "+c.file.split("/").pop());
+        a.href=c.file;a.setAttribute("download","");card.appendChild(a);
+      }
+      if(c.link&&/^https:\/\//i.test(c.link)){
+        var l=el("a","file","🔗 Open challenge link");
+        l.href=c.link;l.target="_blank";l.rel="noopener noreferrer";
+        card.appendChild(document.createElement("br"));card.appendChild(l);
+      }
+      var row=el("div","row"),inp=el("input");
+      inp.placeholder="flag{...}";inp.setAttribute("aria-label","Flag");
+      var btn=el("button",null,"Submit");
+      var res=el("div","res");
+      if(solved[c.id])res.textContent="Solved!",res.className="res ok";
+      function submit(){
+        var v=inp.value.trim();if(!v)return;
+        sha256(v).then(function(h){
+          if(h===c.flagHash){
+            solved[c.id]=true;save();render();updateScore();
+          }else{res.textContent="Wrong flag, try again.";res.className="res no"}
+        });
+      }
+      btn.onclick=submit;
+      inp.onkeydown=function(e){if(e.key==="Enter")submit()};
+      row.appendChild(inp);row.appendChild(btn);
+      card.appendChild(row);card.appendChild(res);
+      list.appendChild(card);
+    });
+  }
+  render();updateScore();
+})();
+</script>
+</body>
+</html>
